@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIDEBORNE — a roguelike deckbuilder on a drowned sea</title>
+<meta name="description" content="TIDEBORNE: sail 3 charts, draft 30 tide-tagged cards, read honest enemy intents, and ring the drowned bell before the flood season ends the run.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="sea" aria-hidden="true"></canvas>
+
+<header id="hud" class="hud-hidden">
+  <div class="hud-left">
+    <div class="hud-title">TIDEBORNE</div>
+    <div class="hud-progress-wrap">
+      <span id="hud-progress">CHART 1 · NODE 1/5</span>
+      <span id="hud-chart-name">CHART 1 · THE SHALLOWS</span>
+    </div>
+  </div>
+  <div class="hud-mid">
+    <div id="player-plate" class="hud-plate">
+      <span class="hud-label">HULL</span>
+      <span class="hp-bar"><span id="hud-hp-fill"></span></span>
+      <strong id="hud-hp">75 / 75</strong>
+    </div>
+    <div class="hud-plate" id="hud-gold-wrap">
+      <span class="hud-label">GOLD</span>
+      <strong id="hud-gold">60</strong>
+    </div>
+    <div class="hud-plate">
+      <span class="hud-label">DECK</span>
+      <strong id="hud-deck-count">10</strong>
+    </div>
+    <div class="hud-plate hud-seed-plate">
+      <strong id="hud-seed">SEED 0</strong>
+    </div>
+  </div>
+  <div class="hud-right">
+    <button class="btn btn-small" id="map-btn" title="Chart map (M)">MAP</button>
+    <button class="btn btn-small" id="deck-btn" title="View deck (D)">DECK</button>
+    <button class="btn btn-small" id="mute-btn">SOUND ON</button>
+  </div>
+  <div id="charm-strip" aria-label="Charms carried"></div>
+</header>
+
+<main>
+  <!-- Title -->
+  <section id="screen-title" class="screen">
+    <div class="title-card">
+      <div class="title-kicker">A ROGUELIKE DECKBUILDER ON A DROWNED SEA</div>
+      <h1 class="game-title">TIDEBORNE</h1>
+      <p class="title-lede">
+        You are a tide-caller sailing a storm-flooded archipelago to ring the
+        drowned bell. Your deck is your sails, nets and storm-songs — and the
+        sea itself is the clock.
+      </p>
+      <div class="title-rules">
+        <div class="rule">
+          <strong>THE TIDE DIAL</strong>
+          <span>HIGH TIDE and LOW TIDE alternate every turn. FLOOD cards surge
+          on high tide, EBB cards hold on low. Spend now, or hold the combo.</span>
+        </div>
+        <div class="rule">
+          <strong>HONEST INTENTS</strong>
+          <span>Every beast telegraphs its move — BITE 9 means 9. Plan the
+          turn the badge demands.</span>
+        </div>
+        <div class="rule">
+          <strong>3 CHARTS, ONE BELL</strong>
+          <span>Branching rooms, drafts you may skip, 10 charms, 12 enemy
+          types, and THE BELLWARDEN at the end of Chart 3.</span>
+        </div>
+      </div>
+      <div class="title-controls">
+        <label class="seed-label" for="seed-input">SEED
+          <input id="seed-input" type="number" min="1" max="999999" step="1">
+        </label>
+        <button class="btn btn-primary btn-huge" id="start-btn">SET SAIL ▸</button>
+        <button class="btn btn-huge btn-hidden" id="resume-btn">RESUME VOYAGE</button>
+      </div>
+      <p class="title-keys">Click a card, then a target · Keys 1–5 play · Space ends turn · D deck · M map</p>
+      <p class="title-bests" id="title-bests"></p>
+    </div>
+  </section>
+
+  <!-- Chart map -->
+  <section id="screen-map" class="screen">
+    <div class="map-parchment">
+      <h2 id="map-title">CHART 1 · THE SHALLOWS</h2>
+      <p id="map-subtitle">Choose your channel.</p>
+      <div class="map-board">
+        <div id="map-edges"></div>
+        <div id="map-nodes"></div>
+      </div>
+      <div class="map-legend">
+        <span><i class="legend-dot legend-battle"></i>Battle</span>
+        <span><i class="legend-dot legend-elite"></i>Elite = charm</span>
+        <span><i class="legend-dot legend-event"></i>Event</span>
+        <span><i class="legend-dot legend-shop"></i>Shop</span>
+        <span><i class="legend-dot legend-rest"></i>Rest</span>
+        <span><i class="legend-dot legend-treasure"></i>Treasure</span>
+        <span><i class="legend-dot legend-boss"></i>Boss ends the chart</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Combat -->
+  <section id="screen-combat" class="screen">
+    <div id="tide-dial" class="dial-high" aria-label="Tide dial">
+      <div class="dial-face">
+        <span class="dial-side dial-side-flood">FLOOD</span>
+        <span class="dial-side dial-side-ebb">EBB</span>
+        <div class="dial-needle"></div>
+        <div class="dial-hub"></div>
+      </div>
+      <div class="dial-readout">
+        <strong id="dial-label">HIGH TIDE</strong>
+        <span id="dial-sub">FLOOD cards surge</span>
+        <span id="dial-turn">TURN 1</span>
+      </div>
+    </div>
+
+    <div id="enemies" aria-label="Enemies and their intents"></div>
+    <div id="player-status"></div>
+    <div id="combat-log" aria-live="polite"></div>
+
+    <div class="combat-bottom">
+      <div class="pile pile-draw" id="pile-draw" title="Draw pile">
+        <span class="pile-label">DECK</span>
+        <strong id="pile-draw-count">0</strong>
+      </div>
+      <div id="wind-plate" title="Wind: your energy each turn">
+        <span class="wind-label">WIND</span>
+        <strong id="wind-numeral">3</strong>
+        <span id="wind-pips"></span>
+      </div>
+      <div id="hand" aria-label="Your hand"></div>
+      <div class="pile-stack">
+        <div class="pile pile-discard" id="pile-discard" title="Discard pile">
+          <span class="pile-label">DISCARD</span>
+          <strong id="pile-discard-count">0</strong>
+        </div>
+        <div class="pile pile-exhaust" title="Exhausted cards">
+          <span class="pile-label">EXHAUST</span>
+          <strong id="pile-exhaust-count">0</strong>
+        </div>
+      </div>
+      <button id="end-turn-btn" class="btn btn-end-turn">END TURN ▸</button>
+    </div>
+  </section>
+
+  <!-- Run end -->
+  <section id="screen-end" class="screen">
+    <div class="end-card">
+      <div class="title-kicker">THE RUN ENDS</div>
+      <h2 id="end-title">THE BELL RINGS CLEAR</h2>
+      <p id="end-sub"></p>
+      <div id="end-stats"></div>
+      <div id="end-charms"></div>
+      <button class="btn btn-primary btn-huge" id="sail-again-btn">SAIL AGAIN ▸</button>
+    </div>
+  </section>
+</main>
+
+<div id="banner" class="banner-hidden" aria-live="polite">
+  <div id="banner-text"></div>
+  <div id="banner-sub"></div>
+</div>
+
+<div id="overlay" class="overlay-hidden" role="dialog" aria-modal="true">
+  <div id="overlay-card"></div>
+</div>
+
+<div id="popup-layer" aria-hidden="true"></div>
+
+<footer id="colophon">
+  TIDEBORNE · 30 draftable cards · 10 charms · 12 enemy types · 3 charts ·
+  every intent resolves exactly as shown
+</footer>
+
+<script src="js/cards.js"></script>
+<script src="js/enemies.js"></script>
+<script src="js/charms.js"></script>
+<script src="js/deck.js"></script>
+<script src="js/chart-map.js"></script>
+<script src="js/events.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/save.js"></script>
+<script src="js/render.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
