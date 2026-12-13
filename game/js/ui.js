@@ -140,8 +140,9 @@ TB.ui = (function () {
     wrap.innerHTML = combat.piles.hand.map(function (inst, i) {
       var def = TB.cards.byId[inst.id];
       var playable = TB.combat.canPlay(run, combat, i);
-      var angle = count > 1 ? (i - (count - 1) / 2) * 4.5 : 0;
-      var lift = Math.abs(i - (count - 1) / 2) * 7;
+      var angle = count > 1 ? (i - (count - 1) / 2) * 3.6 : 0;
+      // Fan upward from the edges so no card text leaves the frame.
+      var lift = Math.abs(i - (count - 1) / 2) * 6 - 16;
       return '<div class="hand-slot" style="transform:rotate(' + angle +
         'deg) translateY(' + lift + 'px);z-index:' + (10 + i) + '">' +
         cardHTML(inst, {
@@ -163,7 +164,21 @@ TB.ui = (function () {
   }
 
   function renderPlayerStatus(run, combat) {
+    // The planning plate: exact incoming damage against current Block,
+    // so the screenshot shows the decision, not just the hand.
+    var plan = TB.voyage.planPlate(combat);
     var parts = [];
+    parts.push('<span class="status plan-incoming' +
+      (plan.safe ? ' plan-safe' : ' plan-danger') + '">INCOMING ' +
+      plan.incoming + ' · BLOCK ' + plan.block +
+      (plan.safe ? ' · COVERED' : ' · ' + plan.uncovered + ' THROUGH') +
+      '</span>');
+    if (plan.threats.length) {
+      parts.push('<span class="status plan-threat">ALSO ' +
+        plan.threats.join(' + ') + '</span>');
+    }
+    parts.push('<span class="status plan-tide">' + plan.tidePlan +
+      ' · ' + plan.surging + ' SURGING</span>');
     if (combat.block > 0) parts.push('<span class="status status-block">' +
       TB.render.icon('shield', 'status-icon') + 'BLOCK ' + combat.block + '</span>');
     if (combat.thorns > 0) parts.push('<span class="status status-thorns">THORNS ' + combat.thorns + '</span>');
@@ -171,7 +186,7 @@ TB.ui = (function () {
     if (combat.tailwind > 0) parts.push('<span class="status status-tail">TAILWIND ' + combat.tailwind + '</span>');
     if (combat.blockTurn > 0) parts.push('<span class="status status-block">REEF ARMOR ' + combat.blockTurn + '</span>');
     el('player-status').innerHTML = parts.join('');
-    el('combat-log').innerHTML = combat.log.map(function (line) {
+    el('combat-log').innerHTML = combat.log.slice(-4).map(function (line) {
       return '<div>' + esc(line) + '</div>';
     }).join('');
   }
@@ -360,8 +375,8 @@ TB.ui = (function () {
     });
     el('map-title').textContent = chart.name;
     el('map-subtitle').textContent = run.chartIdx === 2
-      ? 'Five rows to the drowned bell. The road ahead is lit.'
-      : 'Choose your channel: elites carry charms, rest heals or upgrades.';
+      ? 'Five rows to the drowned bell. The road ahead is lit. Chart 3 of 3 — the boss ends the run.'
+      : 'Choose your channel: elites carry charms, rest heals or upgrades. 3 charts · 15 rows · boss ends each chart.';
   }
 
   function showBanner(text, sub) {

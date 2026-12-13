@@ -27,6 +27,11 @@ same voyage.
   including 3 elites and the Bellwarden; **3 charts** of 5 rows each.
 - Statuses that combine: Soaked (+50% from FLOOD), Barnacled, Tailwind;
   powers for Thorns, Strength and Reef Armor.
+- Planning plate: exact INCOMING damage against current Block (and how
+  much gets through), side threats (curse/toll/summon/steal/shell), and
+  the tide plan — what surges now, what holds next turn, how many hand
+  cards are surging. The tide-caller's boat rides beside the fight, and
+  a depth strip counts the run: 30 cards, 10 charms, 12 foes, 3 charts.
 - Feel: cards lift and tilt on hover, snap with a splash ring, damage
   numbers pop and land, the dial sweeps with a synthesized bell toll
   (WebAudio, no assets), screen shake on big hits, one big END TURN button.
@@ -34,7 +39,8 @@ same voyage.
   Space/E end turn, D deck view, M map, Esc closes.
 - Vanilla JS + canvas, static files only, no network, no external assets.
   Source is split into one-job modules under `game/js/` (cards, enemies,
-  charms, combat, deck, chart-map, events, render, ui, audio, save, main).
+  charms, combat, deck, chart-map, events, voyage, render, ui, audio,
+  save, main).
 
 ## Run it
 
